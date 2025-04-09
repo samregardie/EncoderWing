@@ -1,71 +1,10 @@
-/*******************************************************************************
-   Includes
- ******************************************************************************/
-#include <OSCBoards.h>
-#include <OSCBundle.h>
-#include <OSCData.h>
-#include <OSCMatch.h>
-#include <OSCMessage.h>
-#include <OSCTiming.h>
+#include "EncoderWing.h"
+
 #ifdef BOARD_HAS_USB_SERIAL
-#include <SLIPEncodedUSBSerial.h>
 SLIPEncodedUSBSerial SLIPSerial(thisBoardsSerialUSB);
 #else
-#include <SLIPEncodedSerial.h>
 SLIPEncodedSerial SLIPSerial(Serial);
 #endif
-//#include <LiquidCrystal.h>
-#include <LiquidCrystal_I2C.h>
-#include <string.h>
-
-/*******************************************************************************
-   Macros and Constants
- ******************************************************************************/
-#define LCD_CHARS           16
-#define LCD_LINES           2   // Currently assume at least 2 lines
-
-#define NEXT_BTN            6
-#define LAST_BTN            7
-#define SHIFT_BTN           8
-
-#define SUBSCRIBE           ((int32_t)1)
-#define UNSUBSCRIBE         ((int32_t)0)
-
-#define EDGE_DOWN           ((int32_t)1)
-#define EDGE_UP             ((int32_t)0)
-
-#define FORWARD             0
-#define REVERSE             1
-
-// Change these values to switch which direction increase/decrease pan/tilt
-#define PAN_DIR             FORWARD
-#define TILT_DIR            FORWARD
-
-// Use these values to make the encoder more coarse or fine.
-// This controls the number of wheel "ticks" the device sends to the console
-// for each tick of the encoder. 1 is the default and the most fine setting.
-// Must be an integer.
-#define PAN_SCALE           1
-#define TILT_SCALE          1
-
-#define SIG_DIGITS          3   // Number of significant digits displayed
-
-#define OSC_BUF_MAX_SIZE    512
-
-const String HANDSHAKE_QUERY = "ETCOSC?";
-const String HANDSHAKE_REPLY = "OK";
-
-//See displayScreen() below - limited to 10 chars (after 6 prefix chars)
-#define VERSION_STRING      "2.0.0.1"
-
-#define BOX_NAME_STRING     "box1"
-
-// Change these values to alter how long we wait before sending an OSC ping
-// to see if Eos is still there, and then finally how long before we
-// disconnect and show the splash screen
-// Values are in milliseconds
-#define PING_AFTER_IDLE_INTERVAL    2500
-#define TIMEOUT_AFTER_IDLE_INTERVAL 5000
 
 /*******************************************************************************
    Local Types
