@@ -104,9 +104,11 @@ LiquidCrystal_I2C L3(0x27,16,2);
 LiquidCrystal_I2C L4(0x26,16,2);
 
 bool updateDisplay = false;
-ConsoleType connectedToConsole = ConsoleNone;
+//ConsoleType connectedToConsole = ConsoleNone;
 unsigned long lastMessageRxTime = 0;
 bool timeoutPingSent = false;
+
+bool connected = false;
 
 /*******************************************************************************
    Local Functions
@@ -171,10 +173,10 @@ void parseFloatTiltUpdate(OSCMessage& msg, int addressOffset)
 void parseEos(OSCMessage& msg, int addressOffset)
 {
   // If we don't think we're connected, reconnect and subscribe
-  if (connectedToConsole != ConsoleEos)
+  if (!connected)
   {
     issueEosSubscribes();
-    connectedToConsole = ConsoleEos;
+    connected = true;
     updateDisplay = true;
   }
 
@@ -184,19 +186,19 @@ void parseEos(OSCMessage& msg, int addressOffset)
 
 /******************************************************************************/
 
-void parseCobalt(OSCMessage& msg, int addressOffset)
-{
-  // Cobalt doesn't currently send anything other than ping
-  connectedToConsole = ConsoleCobalt;
-  updateDisplay = true;
-}
+// void parseCobalt(OSCMessage& msg, int addressOffset)
+// {
+//   // Cobalt doesn't currently send anything other than ping
+//   connectedToConsole = ConsoleCobalt;
+//   updateDisplay = true;
+// }
 
-void parseColorSource(OSCMessage& msg, int addressOffset)
-{
-  // ColorSource doesn't currently send anything other than ping
-  connectedToConsole = ConsoleColorSource;
-  updateDisplay = true;
-}
+// void parseColorSource(OSCMessage& msg, int addressOffset)
+// {
+//   // ColorSource doesn't currently send anything other than ping
+//   connectedToConsole = ConsoleColorSource;
+//   updateDisplay = true;
+// }
 
 /*******************************************************************************
    Given an unknown OSC message we check to see if it's a handshake message.
@@ -235,10 +237,10 @@ void parseOSCMessage(String& msg)
     // Try the various OSC routes
     if (oscmsg.route("/eos", parseEos))
       return;
-    if (oscmsg.route("/cobalt", parseCobalt))
-      return;
-    if (oscmsg.route("/cs", parseColorSource))
-      return;
+    // if (oscmsg.route("/cobalt", parseCobalt))
+    //   return;
+    // if (oscmsg.route("/cs", parseColorSource))
+    //   return;
   }
 }
 
@@ -252,8 +254,29 @@ void parseOSCMessage(String& msg)
  ******************************************************************************/
 void displayStatus()
 {
-  L1.clear();
+    L1.clear();
+    L2.clear();
+    L3.clear();
+    L4.clear();
 
+    if (!connected) {
+        L1.setCursor(0, 0);
+        L1.print(BOX_NAME_STRING " v" VERSION_STRING);
+        L1.setCursor(0, 1);
+        L1.print("Waiting...");
+    }
+    else {
+        // put the cursor at the begining of the first line
+        L1.setCursor(0, 0);
+        L1.print("Pan:  ");
+        L1.print(panWheel.pos, SIG_DIGITS);
+
+        // put the cursor at the begining of the second line
+        L2.setCursor(0, 0);
+        L2.print("Tilt: ");
+        L2.print(tiltWheel.pos, SIG_DIGITS);
+    }
+    /*
   switch (connectedToConsole)
   {
     case ConsoleNone:
@@ -263,6 +286,7 @@ void displayStatus()
         L1.print(BOX_NAME_STRING " v" VERSION_STRING);
         L1.setCursor(0, 1);
         L1.print("Waiting...");
+        
       } break;
 
     case ConsoleEos:
@@ -298,7 +322,7 @@ void displayStatus()
         L1.print("Tilt");
       } break;
 
-  }
+  }*/
 
   updateDisplay = false;
 }
@@ -445,6 +469,8 @@ void sendColorSourceWheelMove(WHEEL_TYPE type, float ticks)
 
 void sendWheelMove(WHEEL_TYPE type, float ticks)
 {
+    if (connected) sendEosWheelMove(type, ticks);
+    /*
   switch (connectedToConsole)
   {
     default:
@@ -457,7 +483,7 @@ void sendWheelMove(WHEEL_TYPE type, float ticks)
     case ConsoleColorSource:
       sendColorSourceWheelMove(type, ticks);
       break;
-  }
+  }*/
 }
 
 /*******************************************************************************
@@ -473,19 +499,20 @@ void sendWheelMove(WHEEL_TYPE type, float ticks)
 void sendKeyPress(bool down, const String &key)
 {
   String keyAddress;
-  switch (connectedToConsole)
-  {
-    default:
-    case ConsoleEos:
-      keyAddress = "/eos/key/" + key;
-      break;
-    case ConsoleCobalt:
-      keyAddress = "/cobalt/key/" + key;
-      break;
-    case ConsoleColorSource:
-      keyAddress = "/cs/key/" + key;
-      break;
-  }
+  if (connected) keyAddress = "/eos/key/" + key;
+//   switch (connectedToConsole)
+//   {
+//     default:
+//     case ConsoleEos:
+//       keyAddress = "/eos/key/" + key;
+//       break;
+//     case ConsoleCobalt:
+//       keyAddress = "/cobalt/key/" + key;
+//       break;
+//     case ConsoleColorSource:
+//       keyAddress = "/cs/key/" + key;
+//       break;
+//   }
   OSCMessage keyMsg(keyAddress.c_str());
 
   if (down)
@@ -524,7 +551,7 @@ void checkButtons()
 
   // Eos and Cobalt buttons are the same
   // ColorSource is different
-  int firstKey = (connectedToConsole == ConsoleColorSource) ? 2 : 0;
+  int firstKey = /*(connectedToConsole == ConsoleColorSource) ? 2 :*/ 0;
 
   // Loop over the buttons
   for (int keyNum = 0; keyNum < keyCount; ++keyNum)
@@ -660,7 +687,7 @@ void loop()
     //We first check if it's been too long and we need to time out
     if (diff > TIMEOUT_AFTER_IDLE_INTERVAL)
     {
-      connectedToConsole = ConsoleNone;
+      connected = false;
       lastMessageRxTime = 0;
       updateDisplay = true;
       timeoutPingSent = false;
