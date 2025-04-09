@@ -591,7 +591,6 @@ void setup()
   L2.backlight();
   L3.init();
   L4.init();
-  //L1.clear();
 
   pinMode(NEXT_BTN, INPUT_PULLUP);
   pinMode(LAST_BTN, INPUT_PULLUP);
