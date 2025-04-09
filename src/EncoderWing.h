@@ -79,8 +79,7 @@ struct Encoder
   float pos;
   uint8_t direction;
 };
-struct Encoder panWheel;
-struct Encoder tiltWheel;
+
 
 
 void issueEosSubscribes();
@@ -95,6 +94,9 @@ void sendOscMessage(const String &address, float value);
 void sendWheelMove(WHEEL_TYPE type, float ticks);
 void sendKeyPress(bool down, const String &key);
 void checkButtons();
+
+extern bool connected;
+extern bool updateDisplay;
 
 
 #endif

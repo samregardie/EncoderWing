@@ -6,12 +6,6 @@ SLIPEncodedUSBSerial SLIPSerial(thisBoardsSerialUSB);
 SLIPEncodedSerial SLIPSerial(Serial);
 #endif
 
-/*******************************************************************************
-   Local Types
- ******************************************************************************/
-
-
-
 
 /*******************************************************************************
    Global Variables
@@ -23,12 +17,17 @@ LiquidCrystal_I2C L2(0x25,16,2);
 LiquidCrystal_I2C L3(0x27,16,2);
 LiquidCrystal_I2C L4(0x26,16,2);
 
-bool updateDisplay = false;
+
 //ConsoleType connectedToConsole = ConsoleNone;
 unsigned long lastMessageRxTime = 0;
 bool timeoutPingSent = false;
-
 bool connected = false;
+bool updateDisplay = false;
+
+struct Encoder panWheel;
+struct Encoder tiltWheel;
+
+
 
 /*******************************************************************************
    Local Functions
@@ -43,29 +42,7 @@ bool connected = false;
    Return Value: void
 
  ******************************************************************************/
-void issueEosSubscribes()
-{
-  // Add a filter so we don't get spammed with unwanted OSC messages from Eos
-  OSCMessage filter("/eos/filter/add");
-  filter.add("/eos/out/param/*");
-  filter.add("/eos/out/ping");
-  SLIPSerial.beginPacket();
-  filter.send(SLIPSerial);
-  SLIPSerial.endPacket();
 
-  // subscribe to Eos pan & tilt updates
-  OSCMessage subPan("/eos/subscribe/param/pan");
-  subPan.add(SUBSCRIBE);
-  SLIPSerial.beginPacket();
-  subPan.send(SLIPSerial);
-  SLIPSerial.endPacket();
-
-  OSCMessage subTilt("/eos/subscribe/param/tilt");
-  subTilt.add(SUBSCRIBE);
-  SLIPSerial.beginPacket();
-  subTilt.send(SLIPSerial);
-  SLIPSerial.endPacket();
-}
 
 /*******************************************************************************
    Given a valid OSCMessage (relevant to Pan/Tilt), we update our Encoder struct
@@ -90,19 +67,7 @@ void parseFloatTiltUpdate(OSCMessage& msg, int addressOffset)
   updateDisplay = true;
 }
 
-void parseEos(OSCMessage& msg, int addressOffset)
-{
-  // If we don't think we're connected, reconnect and subscribe
-  if (!connected)
-  {
-    issueEosSubscribes();
-    connected = true;
-    updateDisplay = true;
-  }
 
-  if (!msg.route("/out/param/pan", parseFloatPanUpdate, addressOffset))
-    msg.route("/out/param/tilt", parseFloatTiltUpdate, addressOffset);
-}
 
 /*******************************************************************************
    Given an unknown OSC message we check to see if it's a handshake message.
@@ -115,34 +80,7 @@ void parseEos(OSCMessage& msg, int addressOffset)
    Return Value: void
 
  ******************************************************************************/
-void parseOSCMessage(String& msg)
-{
-  // check to see if this is the handshake string
-  if (msg.indexOf(HANDSHAKE_QUERY) != -1)
-  {
-    // handshake string found!
-    SLIPSerial.beginPacket();
-    SLIPSerial.write((const uint8_t*)HANDSHAKE_REPLY.c_str(), (size_t)HANDSHAKE_REPLY.length());
-    SLIPSerial.endPacket();
 
-    // An Eos would do nothing until subscribed
-    // Let Eos know we want updates on some things
-    issueEosSubscribes();
-
-    updateDisplay = true;
-  }
-  else
-  {
-    // prepare the message for routing by filling an OSCMessage object with our message string
-    OSCMessage oscmsg;
-    oscmsg.fill((uint8_t*)msg.c_str(), (int)msg.length());
-    // route pan/tilt messages to the relevant update function
-
-    // Try the various OSC routes
-    if (oscmsg.route("/eos", parseEos))
-      return;
-  }
-}
 
 /*******************************************************************************
    Updates the display with the latest pan and tilt positions.
