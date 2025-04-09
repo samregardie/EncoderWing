@@ -45,8 +45,8 @@ extern SLIPEncodedSerial SLIPSerial;
 // This controls the number of wheel "ticks" the device sends to the console
 // for each tick of the encoder. 1 is the default and the most fine setting.
 // Must be an integer.
-#define PAN_SCALE           1
-#define TILT_SCALE          1
+#define PAN_SCALE           5
+#define TILT_SCALE          5
 
 #define SIG_DIGITS          3   // Number of significant digits displayed
 
@@ -94,9 +94,12 @@ void sendOscMessage(const String &address, float value);
 void sendWheelMove(WHEEL_TYPE type, float ticks);
 void sendKeyPress(bool down, const String &key);
 void checkButtons();
+void timeOutCheck();
 
 extern bool connected;
 extern bool updateDisplay;
+extern unsigned long lastMessageRxTime;
+extern bool timeoutPingSent;
 
 
 #endif

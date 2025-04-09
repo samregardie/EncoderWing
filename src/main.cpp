@@ -6,11 +6,6 @@ SLIPEncodedUSBSerial SLIPSerial(thisBoardsSerialUSB);
 SLIPEncodedSerial SLIPSerial(Serial);
 #endif
 
-
-/*******************************************************************************
-   Global Variables
- ******************************************************************************/
-
 // initialize the library with the numbers of the interface pins
 LiquidCrystal_I2C L1(0x23,16,2);
 LiquidCrystal_I2C L2(0x25,16,2);
@@ -29,19 +24,6 @@ struct Encoder tiltWheel;
 
 
 
-
-
-/*******************************************************************************
-   Given a valid OSCMessage (relevant to Pan/Tilt), we update our Encoder struct
-   with the new position information.
-
-   Parameters:
-    msg - The OSC message we will use to update our internal data
-    addressOffset - Unused (allows for multiple nested roots)
-
-   Return Value: void
-
- ******************************************************************************/
 void parseFloatPanUpdate(OSCMessage& msg, int addressOffset)
 {
   panWheel.pos = msg.getOSCData(0)->getFloat();
@@ -55,14 +37,7 @@ void parseFloatTiltUpdate(OSCMessage& msg, int addressOffset)
 }
 
 
-/*******************************************************************************
-   Updates the display with the latest pan and tilt positions.
 
-   Parameters:  none
-
-   Return Value: void
-
- ******************************************************************************/
 void displayStatus()
 {
     L1.clear();
@@ -93,13 +68,6 @@ void displayStatus()
 
 
 
-
-
-
-
-
-/******************************************************************************/
-
 void sendWheelMove(WHEEL_TYPE type, float ticks)
 {
     if (connected) {
@@ -123,22 +91,6 @@ void sendWheelMove(WHEEL_TYPE type, float ticks)
 }
 
 
-
-
-
-/*******************************************************************************
-   Here we setup our encoder, lcd, and various input devices. We also prepare
-   to communicate OSC with Eos by setting up SLIPSerial. Once we are done with
-   setup() we pass control over to loop() and never call setup() again.
-
-   NOTE: This function is the entry function. This is where control over the
-   Arduino is passed to us (the end user).
-
-   Parameters: none
-
-   Return Value: void
-
- ******************************************************************************/
 void setup()
 {
   SLIPSerial.begin(115200);
@@ -178,20 +130,7 @@ void setup()
   displayStatus();
 }
 
-/*******************************************************************************
-   Here we service, monitor, and otherwise control all our peripheral devices.
-   First, we retrieve the status of our encoders and buttons and update Eos.
-   Next, we check if there are any OSC messages for us.
-   Finally, we update our display (if an update is necessary)
 
-   NOTE: This function is our main loop and thus this function will be called
-   repeatedly forever
-
-   Parameters: none
-
-   Return Value: void
-
- ******************************************************************************/
 void loop()
 {
   static String curMsg;
@@ -204,7 +143,7 @@ void loop()
   panMotion *= PAN_SCALE;
   tiltMotion *= TILT_SCALE;
 
-  // check for next/last updates
+  // check for button updates - to add
   checkButtons();
 
   // now update our wheels
@@ -227,37 +166,14 @@ void loop()
   {
     parseOSCMessage(curMsg);
     lastMessageRxTime = millis();
-    // We only care about the ping if we haven't heard recently
-    // Clear flag when we get any traffic
     timeoutPingSent = false;
     curMsg = String();
   }
 
-  if (lastMessageRxTime > 0)
-  {
-    unsigned long diff = millis() - lastMessageRxTime;
-    //We first check if it's been too long and we need to time out
-    if (diff > TIMEOUT_AFTER_IDLE_INTERVAL)
-    {
-      connected = false;
-      lastMessageRxTime = 0;
-      updateDisplay = true;
-      timeoutPingSent = false;
-    }
-
-    //It could be the console is sitting idle. Send a ping once to
-    // double check that it's still there, but only once after 2.5s have passed
-    if (!timeoutPingSent && diff > PING_AFTER_IDLE_INTERVAL)
-    {
-      OSCMessage ping("/eos/ping");
-      ping.add(BOX_NAME_STRING "_hello"); // This way we know who is sending the ping
-      SLIPSerial.beginPacket();
-      ping.send(SLIPSerial);
-      SLIPSerial.endPacket();
-      timeoutPingSent = true;
-    }
-  }
+  if (lastMessageRxTime > 0) 
+    timeOutCheck();
 
   if (updateDisplay)
     displayStatus();
 }
+

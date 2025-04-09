@@ -224,3 +224,27 @@ void checkButtons()
     }
   }
 }
+
+void timeOutCheck() {
+    unsigned long diff = millis() - lastMessageRxTime;
+    //We first check if it's been too long and we need to time out
+    if (diff > TIMEOUT_AFTER_IDLE_INTERVAL)
+    {
+      connected = false;
+      lastMessageRxTime = 0;
+      updateDisplay = true;
+      timeoutPingSent = false;
+    }
+
+    //It could be the console is sitting idle. Send a ping once to
+    // double check that it's still there, but only once after 2.5s have passed
+    if (!timeoutPingSent && diff > PING_AFTER_IDLE_INTERVAL)
+    {
+      OSCMessage ping("/eos/ping");
+      ping.add(BOX_NAME_STRING "_hello"); // This way we know who is sending the ping
+      SLIPSerial.beginPacket();
+      ping.send(SLIPSerial);
+      SLIPSerial.endPacket();
+      timeoutPingSent = true;
+    }
+}
