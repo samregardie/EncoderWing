@@ -85,13 +85,7 @@ struct Encoder
 struct Encoder panWheel;
 struct Encoder tiltWheel;
 
-enum ConsoleType
-{
-  ConsoleNone,
-  ConsoleEos,
-  ConsoleCobalt,
-  ConsoleColorSource
-};
+
 
 /*******************************************************************************
    Global Variables
@@ -184,22 +178,6 @@ void parseEos(OSCMessage& msg, int addressOffset)
     msg.route("/out/param/tilt", parseFloatTiltUpdate, addressOffset);
 }
 
-/******************************************************************************/
-
-// void parseCobalt(OSCMessage& msg, int addressOffset)
-// {
-//   // Cobalt doesn't currently send anything other than ping
-//   connectedToConsole = ConsoleCobalt;
-//   updateDisplay = true;
-// }
-
-// void parseColorSource(OSCMessage& msg, int addressOffset)
-// {
-//   // ColorSource doesn't currently send anything other than ping
-//   connectedToConsole = ConsoleColorSource;
-//   updateDisplay = true;
-// }
-
 /*******************************************************************************
    Given an unknown OSC message we check to see if it's a handshake message.
    If it's a handshake we issue a subscribe, otherwise we begin route the OSC
@@ -237,10 +215,6 @@ void parseOSCMessage(String& msg)
     // Try the various OSC routes
     if (oscmsg.route("/eos", parseEos))
       return;
-    // if (oscmsg.route("/cobalt", parseCobalt))
-    //   return;
-    // if (oscmsg.route("/cs", parseColorSource))
-    //   return;
   }
 }
 
@@ -276,53 +250,6 @@ void displayStatus()
         L2.print("Tilt: ");
         L2.print(tiltWheel.pos, SIG_DIGITS);
     }
-    /*
-  switch (connectedToConsole)
-  {
-    case ConsoleNone:
-      {
-        // display a splash message before the Eos connection is open
-        L1.setCursor(0, 0);
-        L1.print(BOX_NAME_STRING " v" VERSION_STRING);
-        L1.setCursor(0, 1);
-        L1.print("Waiting...");
-        
-      } break;
-
-    case ConsoleEos:
-      {
-        // put the cursor at the begining of the first line
-        L1.setCursor(0, 0);
-        L1.print("Pan:  ");
-        L1.print(panWheel.pos, SIG_DIGITS);
-
-        // put the cursor at the begining of the second line
-        L2.setCursor(0, 0);
-        L2.print("Tilt: ");
-        L2.print(tiltWheel.pos, SIG_DIGITS);
-      } break;
-
-    case ConsoleCobalt:
-      {
-        L1.setCursor(7, 0);
-        L1.print("Cobalt");
-        L1.setCursor(0, 1);
-        L1.print("Pan");
-        L1.setCursor(12, 1);
-        L1.print("Tilt");
-      } break;
-
-    case ConsoleColorSource:
-      {
-        L1.setCursor(2, 0);
-        L1.print("ColorSource");
-        L1.setCursor(0, 1);
-        L1.print("Pan");
-        L1.setCursor(12, 1);
-        L1.print("Tilt");
-      } break;
-
-  }*/
 
   updateDisplay = false;
 }
@@ -429,61 +356,11 @@ void sendEosWheelMove(WHEEL_TYPE type, float ticks)
   sendOscMessage(wheelMsg, ticks);
 }
 
-void sendCobaltWheelMove(WHEEL_TYPE type, float ticks)
-{
-  String wheelMsg("/cobalt/param");
-
-  if (type == PAN)
-    wheelMsg.concat("/pan/wheel");
-  else if (type == TILT)
-    wheelMsg.concat("/tilt/wheel");
-  else
-    // something has gone very wrong
-    return;
-
-  if (digitalRead(SHIFT_BTN) != LOW)
-    ticks = ticks * 16;
-
-  sendOscMessage(wheelMsg, ticks);
-}
-
-void sendColorSourceWheelMove(WHEEL_TYPE type, float ticks)
-{
-  String wheelMsg("/cs/param");
-
-  if (type == PAN)
-    wheelMsg.concat("/pan/wheel");
-  else if (type == TILT)
-    wheelMsg.concat("/tilt/wheel");
-  else
-    // something has gone very wrong
-    return;
-
-  if (digitalRead(SHIFT_BTN) != LOW)
-    ticks = ticks * 2;
-
-  sendOscMessage(wheelMsg, ticks);
-}
-
 /******************************************************************************/
 
 void sendWheelMove(WHEEL_TYPE type, float ticks)
 {
     if (connected) sendEosWheelMove(type, ticks);
-    /*
-  switch (connectedToConsole)
-  {
-    default:
-    case ConsoleEos:
-      sendEosWheelMove(type, ticks);
-      break;
-    case ConsoleCobalt:
-      sendCobaltWheelMove(type, ticks);
-      break;
-    case ConsoleColorSource:
-      sendColorSourceWheelMove(type, ticks);
-      break;
-  }*/
 }
 
 /*******************************************************************************
@@ -500,19 +377,7 @@ void sendKeyPress(bool down, const String &key)
 {
   String keyAddress;
   if (connected) keyAddress = "/eos/key/" + key;
-//   switch (connectedToConsole)
-//   {
-//     default:
-//     case ConsoleEos:
-//       keyAddress = "/eos/key/" + key;
-//       break;
-//     case ConsoleCobalt:
-//       keyAddress = "/cobalt/key/" + key;
-//       break;
-//     case ConsoleColorSource:
-//       keyAddress = "/cs/key/" + key;
-//       break;
-//   }
+
   OSCMessage keyMsg(keyAddress.c_str());
 
   if (down)
@@ -551,7 +416,7 @@ void checkButtons()
 
   // Eos and Cobalt buttons are the same
   // ColorSource is different
-  int firstKey = /*(connectedToConsole == ConsoleColorSource) ? 2 :*/ 0;
+  int firstKey = 0;
 
   // Loop over the buttons
   for (int keyNum = 0; keyNum < keyCount; ++keyNum)
