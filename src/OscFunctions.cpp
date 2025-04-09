@@ -1,5 +1,6 @@
 #include "EncoderWing.h"
 
+
 void issueEosSubscribes()
 {
   // Add a filter so we don't get spammed with unwanted OSC messages from Eos
@@ -34,8 +35,10 @@ void parseEos(OSCMessage& msg, int addressOffset)
     updateDisplay = true;
   }
 
-  if (!msg.route("/out/param/pan", parseFloatPanUpdate, addressOffset))
-    msg.route("/out/param/tilt", parseFloatTiltUpdate, addressOffset);
+  parseFloatUpdateUnified(msg);
+
+//   if (!msg.route("/out/param/pan", parseFloatUpdate, 1))
+//     msg.route("/out/param/tilt", parseFloatUpdate, 2);
 }
 
 void parseOSCMessage(String& msg)
@@ -79,7 +82,7 @@ void parseOSCMessage(String& msg)
    Return Value: void
 
  ******************************************************************************/
-void initEncoder(struct Encoder* encoder, uint8_t pinA, uint8_t pinB, uint8_t direction)
+void initEncoder(Encoder* encoder, uint8_t pinA, uint8_t pinB, uint8_t direction)
 {
   encoder->pinA = pinA;
   encoder->pinB = pinB;
@@ -107,7 +110,7 @@ void initEncoder(struct Encoder* encoder, uint8_t pinA, uint8_t pinB, uint8_t di
                                -1 for reverse motion
 
  ******************************************************************************/
-int8_t updateEncoder(struct Encoder* encoder)
+int8_t updateEncoder(Encoder* encoder)
 {
   int8_t encoderMotion = 0;
   int pinACurrent = digitalRead(encoder->pinA);

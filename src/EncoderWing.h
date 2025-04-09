@@ -67,10 +67,10 @@ const String HANDSHAKE_REPLY = "OK";
 #define PING_AFTER_IDLE_INTERVAL    2500
 #define TIMEOUT_AFTER_IDLE_INTERVAL 5000
 
-enum WHEEL_TYPE { TILT, PAN };
+enum WHEEL_TYPE { TILT, PAN, INTENSITY };
 enum WHEEL_MODE { COARSE, FINE };
 
-struct Encoder
+typedef struct
 {
   uint8_t pinA;
   uint8_t pinB;
@@ -78,18 +78,24 @@ struct Encoder
   int pinBPrevious;
   float pos;
   uint8_t direction;
-};
+}Encoder;
 
+extern Encoder wheel1;
+extern Encoder wheel2;
+extern Encoder wheel3;
+extern Encoder wheel4;
 
 
 void issueEosSubscribes();
-void parseFloatPanUpdate(OSCMessage& msg, int addressOffset);
-void parseFloatTiltUpdate(OSCMessage& msg, int addressOffset);
+//void parseFloatPanUpdate(OSCMessage& msg, int addressOffset);
+//void parseFloatTiltUpdate(OSCMessage& msg, int addressOffset);
+//void parseFloatUpdate(OSCMessage& msg, int wheelNum);
+void parseFloatUpdateUnified(OSCMessage &msg);
 void parseEos(OSCMessage& msg, int addressOffset);
 void parseOSCMessage(String& msg);
 void displayStatus();
-void initEncoder(struct Encoder* encoder, uint8_t pinA, uint8_t pinB, uint8_t direction);
-int8_t updateEncoder(struct Encoder* encoder);
+void initEncoder(Encoder* encoder, uint8_t pinA, uint8_t pinB, uint8_t direction);
+int8_t updateEncoder(Encoder* encoder);
 void sendOscMessage(const String &address, float value);
 void sendWheelMove(WHEEL_TYPE type, float ticks);
 void sendKeyPress(bool down, const String &key);

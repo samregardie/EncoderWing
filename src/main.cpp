@@ -19,22 +19,33 @@ bool timeoutPingSent = false;
 bool connected = false;
 bool updateDisplay = false;
 
-struct Encoder panWheel;
-struct Encoder tiltWheel;
+Encoder wheel1;
+Encoder wheel2;
+Encoder wheel3;
+Encoder wheel4;
 
-
-
-void parseFloatPanUpdate(OSCMessage& msg, int addressOffset)
-{
-  panWheel.pos = msg.getOSCData(0)->getFloat();
-  updateDisplay = true;
+void updateWheel(Encoder* wheel, OSCMessage& msg) {
+    wheel->pos = msg.getOSCData(0)->getFloat();
+    updateDisplay = true;
 }
 
-void parseFloatTiltUpdate(OSCMessage& msg, int addressOffset)
-{
-  tiltWheel.pos = msg.getOSCData(0)->getFloat();
-  updateDisplay = true;
+void parseFloatUpdateUnified(OSCMessage &msg) {
+    const char* addr = msg.getAddress();  // retrieve the full OSC address string
+
+    // Check if the address contains "pan" or "tilt" (or other identifiers for additional wheels)
+    if (strstr(addr, "/pan") != NULL) {
+        updateWheel(&wheel1, msg);
+    }
+    else if (strstr(addr, "/tilt") != NULL) {
+        updateWheel(&wheel2, msg);
+    }
+    else {
+        // Optionally handle unmatched addresses or log an error
+    }
 }
+
+
+
 
 
 
@@ -55,12 +66,12 @@ void displayStatus()
         // put the cursor at the begining of the first line
         L1.setCursor(0, 0);
         L1.print("Pan:  ");
-        L1.print(panWheel.pos, SIG_DIGITS);
+        L1.print(wheel1.pos, SIG_DIGITS);
 
         // put the cursor at the begining of the second line
         L2.setCursor(0, 0);
         L2.print("Tilt: ");
-        L2.print(tiltWheel.pos, SIG_DIGITS);
+        L2.print(wheel2.pos, SIG_DIGITS);
     }
 
   updateDisplay = false;
@@ -113,8 +124,10 @@ void setup()
   // If it's an Eos, request updates on some things
   issueEosSubscribes();
 
-  initEncoder(&panWheel, 3, 32, PAN_DIR);
-  initEncoder(&tiltWheel, 2, 29, TILT_DIR);
+  initEncoder(&wheel1, 3, 32, FORWARD);
+  initEncoder(&wheel2, 2, 29, FORWARD);
+  initEncoder(&wheel3, 18, 26, FORWARD);
+  initEncoder(&wheel4, 19, 23, FORWARD);
 
   L1.init();
   L1.backlight();
@@ -136,8 +149,8 @@ void loop()
   static String curMsg;
   int size;
   // get the updated state of each encoder
-  int32_t panMotion = updateEncoder(&panWheel);
-  int32_t tiltMotion = updateEncoder(&tiltWheel);
+  int32_t panMotion = updateEncoder(&wheel1);
+  int32_t tiltMotion = updateEncoder(&wheel2);
 
   // Scale the result by a scaling factor
   panMotion *= PAN_SCALE;
