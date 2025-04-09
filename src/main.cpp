@@ -9,20 +9,7 @@ SLIPEncodedSerial SLIPSerial(Serial);
 /*******************************************************************************
    Local Types
  ******************************************************************************/
-enum WHEEL_TYPE { TILT, PAN };
-enum WHEEL_MODE { COARSE, FINE };
 
-struct Encoder
-{
-  uint8_t pinA;
-  uint8_t pinB;
-  int pinAPrevious;
-  int pinBPrevious;
-  float pos;
-  uint8_t direction;
-};
-struct Encoder panWheel;
-struct Encoder tiltWheel;
 
 
 
@@ -275,31 +262,29 @@ void sendOscMessage(const String &address, float value)
   SLIPSerial.endPacket();
 }
 
-void sendEosWheelMove(WHEEL_TYPE type, float ticks)
-{
-  String wheelMsg("/eos/wheel");
-
-  if (digitalRead(SHIFT_BTN) == LOW)
-    wheelMsg.concat("/fine");
-  else
-    wheelMsg.concat("/coarse");
-
-  if (type == PAN)
-    wheelMsg.concat("/pan");
-  else if (type == TILT)
-    wheelMsg.concat("/tilt");
-  else
-    // something has gone very wrong
-    return;
-
-  sendOscMessage(wheelMsg, ticks);
-}
 
 /******************************************************************************/
 
 void sendWheelMove(WHEEL_TYPE type, float ticks)
 {
-    if (connected) sendEosWheelMove(type, ticks);
+    if (connected) {
+        String wheelMsg("/eos/wheel");
+
+    if (digitalRead(SHIFT_BTN) == LOW)
+        wheelMsg.concat("/fine");
+    else
+        wheelMsg.concat("/coarse");
+
+    if (type == PAN)
+        wheelMsg.concat("/pan");
+    else if (type == TILT)
+        wheelMsg.concat("/tilt");
+    else
+        // something has gone very wrong
+        return;
+
+    sendOscMessage(wheelMsg, ticks);
+    }
 }
 
 /*******************************************************************************

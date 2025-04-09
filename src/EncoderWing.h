@@ -67,5 +67,34 @@ const String HANDSHAKE_REPLY = "OK";
 #define PING_AFTER_IDLE_INTERVAL    2500
 #define TIMEOUT_AFTER_IDLE_INTERVAL 5000
 
+enum WHEEL_TYPE { TILT, PAN };
+enum WHEEL_MODE { COARSE, FINE };
+
+struct Encoder
+{
+  uint8_t pinA;
+  uint8_t pinB;
+  int pinAPrevious;
+  int pinBPrevious;
+  float pos;
+  uint8_t direction;
+};
+struct Encoder panWheel;
+struct Encoder tiltWheel;
+
+
+void issueEosSubscribes();
+void parseFloatPanUpdate(OSCMessage& msg, int addressOffset);
+void parseFloatTiltUpdate(OSCMessage& msg, int addressOffset);
+void parseEos(OSCMessage& msg, int addressOffset);
+void parseOSCMessage(String& msg);
+void displayStatus();
+void initEncoder(struct Encoder* encoder, uint8_t pinA, uint8_t pinB, uint8_t direction);
+int8_t updateEncoder(struct Encoder* encoder);
+void sendOscMessage(const String &address, float value);
+void sendWheelMove(WHEEL_TYPE type, float ticks);
+void sendKeyPress(bool down, const String &key);
+void checkButtons();
+
 
 #endif
