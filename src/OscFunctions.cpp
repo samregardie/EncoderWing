@@ -66,3 +66,161 @@ void parseOSCMessage(String& msg)
       return;
   }
 }
+
+/*******************************************************************************
+   Initializes a given encoder struct to the requested parameters.
+
+   Parameters:
+    encoder - Pointer to the encoder we will be initializing
+    pinA - Where the A pin is connected to the Arduino
+    pinB - Where the B pin is connected to the Arduino
+    direction - Determines if clockwise or counterclockwise is "forward"
+
+   Return Value: void
+
+ ******************************************************************************/
+void initEncoder(struct Encoder* encoder, uint8_t pinA, uint8_t pinB, uint8_t direction)
+{
+  encoder->pinA = pinA;
+  encoder->pinB = pinB;
+  encoder->pos = 0;
+  encoder->direction = direction;
+
+  pinMode(pinA, INPUT_PULLUP);
+  pinMode(pinB, INPUT_PULLUP);
+
+  encoder->pinAPrevious = digitalRead(pinA);
+  encoder->pinBPrevious = digitalRead(pinB);
+}
+
+/*******************************************************************************
+   Checks if the encoder has moved by comparing the previous state of the pins
+   with the current state. If they are different, we know there is movement.
+   In the event of movement we update the current state of our pins.
+
+   Parameters:
+    encoder - Pointer to the encoder we will be checking for motion
+
+   Return Value:
+    encoderMotion - Returns the 0 if the encoder has not moved
+                                1 for forward motion
+                               -1 for reverse motion
+
+ ******************************************************************************/
+int8_t updateEncoder(struct Encoder* encoder)
+{
+  int8_t encoderMotion = 0;
+  int pinACurrent = digitalRead(encoder->pinA);
+  int pinBCurrent = digitalRead(encoder->pinB);
+
+  // has the encoder moved at all?
+  if (encoder->pinAPrevious != pinACurrent)
+  {
+    // Since it has moved, we must determine if the encoder has moved forwards or backwards
+    encoderMotion = (encoder->pinAPrevious == encoder->pinBPrevious) ? -1 : 1;
+
+    // If we are in reverse mode, flip the direction of the encoder motion
+    if (encoder->direction == REVERSE)
+      encoderMotion = -encoderMotion;
+  }
+  encoder->pinAPrevious = pinACurrent;
+  encoder->pinBPrevious = pinBCurrent;
+
+  return encoderMotion;
+}
+
+/*******************************************************************************
+   Sends a message to Eos informing them of a wheel movement.
+
+   Parameters:
+    type - the type of wheel that's moving (i.e. pan or tilt)
+    ticks - the direction and intensity of the movement
+
+   Return Value: void
+
+ ******************************************************************************/
+
+ void sendOscMessage(const String &address, float value)
+ {
+   OSCMessage msg(address.c_str());
+   msg.add(value);
+   SLIPSerial.beginPacket();
+   msg.send(SLIPSerial);
+   SLIPSerial.endPacket();
+ }
+
+ /*******************************************************************************
+   Sends a message to the console informing them of a key press.
+
+   Parameters:
+    down - whether a key has been pushed down (true) or released (false)
+    key - the OSC key name that has moved
+
+   Return Value: void
+
+ ******************************************************************************/
+ void sendKeyPress(bool down, const String &key)
+ {
+   String keyAddress;
+   if (connected) keyAddress = "/eos/key/" + key;
+ 
+   OSCMessage keyMsg(keyAddress.c_str());
+ 
+   if (down)
+     keyMsg.add(EDGE_DOWN);
+   else
+     keyMsg.add(EDGE_UP);
+ 
+   SLIPSerial.beginPacket();
+   keyMsg.send(SLIPSerial);
+   SLIPSerial.endPacket();
+ }
+
+ /*******************************************************************************
+   Checks the status of all the relevant buttons (i.e. Next & Last)
+
+   NOTE: This does not check the shift key. The shift key is used in tandem with
+   the encoder to determine coarse/fine mode and thus does not report directly.
+
+   Parameters: none
+
+   Return Value: void
+
+ ******************************************************************************/
+
+void checkButtons()
+{
+  // OSC configuration
+  const int keyCount = 2;
+  const int keyPins[2] = {NEXT_BTN, LAST_BTN};
+  const String keyNames[4] = {
+    "NEXT", "LAST",
+    "soft6", "soft4"
+  };
+
+  static int keyStates[2] = {HIGH, HIGH};
+
+  // Eos and Cobalt buttons are the same
+  // ColorSource is different
+  int firstKey = 0;
+
+  // Loop over the buttons
+  for (int keyNum = 0; keyNum < keyCount; ++keyNum)
+  {
+    // Has the button state changed
+    if (digitalRead(keyPins[keyNum]) != keyStates[keyNum])
+    {
+      // Notify console of this key press
+      if (keyStates[keyNum] == LOW)
+      {
+        sendKeyPress(false, keyNames[firstKey + keyNum]);
+        keyStates[keyNum] = HIGH;
+      }
+      else
+      {
+        sendKeyPress(true, keyNames[firstKey + keyNum]);
+        keyStates[keyNum] = LOW;
+      }
+    }
+  }
+}
