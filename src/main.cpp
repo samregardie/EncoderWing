@@ -19,10 +19,18 @@ bool timeoutPingSent = false;
 bool connected = false;
 bool updateDisplay = false;
 
+typedef enum {
+    FOCUS,
+    COLOR,
+    BEAM
+} paramMode;
+
 Encoder wheel1;
 Encoder wheel2;
 Encoder wheel3;
 Encoder wheel4;
+
+paramMode mode = FOCUS;
 
 void updateWheel(Encoder* wheel, OSCMessage& msg) {
     wheel->pos = msg.getOSCData(0)->getFloat();
@@ -33,15 +41,26 @@ void parseFloatUpdateUnified(OSCMessage &msg) {
     const char* addr = msg.getAddress();  // retrieve the full OSC address string
 
     // Check if the address contains "pan" or "tilt" (or other identifiers for additional wheels)
-    if (strstr(addr, "/pan") != NULL) {
-        updateWheel(&wheel1, msg);
+    if (mode == FOCUS) {
+        if (strstr(addr, "/pan") != NULL) {
+            updateWheel(&wheel1, msg);
+        }
+        else if (strstr(addr, "/tilt") != NULL) {
+            updateWheel(&wheel2, msg);
+        }
     }
-    else if (strstr(addr, "/tilt") != NULL) {
-        updateWheel(&wheel2, msg);
+    else if (mode == COLOR) {
+        if (strstr(addr, "/red") != NULL) {
+            updateWheel(&wheel1, msg);
+        }
+        else if (strstr(addr, "/green") != NULL) {
+            updateWheel(&wheel2, msg);
+        }
+        else if (strstr(addr, "/blue") != NULL) {
+            updateWheel(&wheel3, msg);
+        }
     }
-    else {
-        // Optionally handle unmatched addresses or log an error
-    }
+    
 }
 
 
@@ -67,13 +86,21 @@ void displayStatus()
     else {
         // put the cursor at the begining of the first line
         L1.setCursor(0, 0);
-        L1.print("Pan:  ");
-        L1.print(wheel1.pos, SIG_DIGITS);
-
-        // put the cursor at the begining of the second line
         L2.setCursor(0, 0);
-        L2.print("Tilt: ");
+        L3.setCursor(0, 0);
+
+        if (mode == FOCUS) {
+            L1.print("Pan: ");
+            L2.print("Tilt: ");
+        }
+        else if (mode == COLOR) {
+            L1.print("Red: ");
+            L2.print("Green: ");
+            L3.print("Blue: ");
+        }
+        L1.print(wheel1.pos, SIG_DIGITS);        
         L2.print(wheel2.pos, SIG_DIGITS);
+        L3.print(wheel3.pos, SIG_DIGITS);
     }
 
   updateDisplay = false;
@@ -86,15 +113,21 @@ void sendWheelMove(WHEEL_TYPE type, float ticks)
     if (connected) {
         String wheelMsg("/eos/wheel");
 
-    if (digitalRead(SHIFT_BTN) == LOW)
-        wheelMsg.concat("/fine");
-    else
+    // if (digitalRead(SHIFT_BTN) == LOW)
+    //     wheelMsg.concat("/fine");
+    //else
         wheelMsg.concat("/coarse");
 
     if (type == PAN)
         wheelMsg.concat("/pan");
     else if (type == TILT)
         wheelMsg.concat("/tilt");
+    else if (type == RED)
+        wheelMsg.concat("/red");
+    else if (type == GREEN)
+        wheelMsg.concat("/green");
+    else if (type == BLUE)
+        wheelMsg.concat("/blue");
     else
         // something has gone very wrong
         return;
@@ -136,11 +169,16 @@ void setup()
   L2.init();
   L2.backlight();
   L3.init();
+  L3.backlight();
   L4.init();
+  L4.backlight();
 
-  pinMode(NEXT_BTN, INPUT_PULLUP);
-  pinMode(LAST_BTN, INPUT_PULLUP);
-  pinMode(SHIFT_BTN, INPUT_PULLUP);
+  pinMode(BUT1, INPUT_PULLUP);
+  pinMode(BUT2, INPUT_PULLUP);
+  pinMode(BUT3, INPUT_PULLUP);
+  pinMode(BUT4, INPUT_PULLUP);
+  pinMode(BUT5, INPUT_PULLUP);
+  pinMode(BUT6, INPUT_PULLUP);
 
   displayStatus();
 }
@@ -148,26 +186,44 @@ void setup()
 
 void loop()
 {
+
+    if (!digitalRead(BUT1)) 
+        mode = FOCUS;
+    if (!digitalRead(BUT2))
+        mode = COLOR;
+
   static String curMsg;
   int size;
   // get the updated state of each encoder
   int32_t motion1 = updateEncoder(&wheel1);
   int32_t motion2 = updateEncoder(&wheel2);
+  int32_t motion3 = updateEncoder(&wheel3);
 
   // Scale the result by a scaling factor
   motion1 *= SCALE;
   motion2 *= SCALE;
+  motion3 *= SCALE;
 
   // check for button updates - to add
   checkButtons();
 
   // now update our wheels
-  if (motion1 != 0)
-    sendWheelMove(PAN, motion1);
 
-  if (motion2 != 0)
-    sendWheelMove(TILT, motion2);
+    if (mode == FOCUS) {
+        if (motion1 != 0)
+            sendWheelMove(PAN, motion1);
 
+        if (motion2 != 0)
+            sendWheelMove(TILT, motion2);
+    }
+    else if (mode == COLOR) {
+        if (motion1 != 0)
+            sendWheelMove(RED, motion1);
+        if (motion2 != 0)
+            sendWheelMove(GREEN, motion2);
+        if (motion3 != 0)
+            sendWheelMove(BLUE, motion3);
+    }
 
 
   // Then we check to see if any OSC commands have come from Eos

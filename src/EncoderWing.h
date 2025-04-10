@@ -24,9 +24,9 @@ extern SLIPEncodedSerial SLIPSerial;
 #define LCD_CHARS           16
 #define LCD_LINES           2   // Currently assume at least 2 lines
 
-#define NEXT_BTN            6
-#define LAST_BTN            7
-#define SHIFT_BTN           8
+// #define NEXT_BTN            6
+// #define LAST_BTN            7
+// #define SHIFT_BTN           8
 
 #define SUBSCRIBE           ((int32_t)1)
 #define UNSUBSCRIBE         ((int32_t)0)
@@ -66,7 +66,7 @@ const String HANDSHAKE_REPLY = "OK";
 #define PING_AFTER_IDLE_INTERVAL    2500
 #define TIMEOUT_AFTER_IDLE_INTERVAL 5000
 
-enum WHEEL_TYPE { PAN, TILT };
+enum WHEEL_TYPE { PAN, TILT, RED, GREEN, BLUE };
 enum WHEEL_MODE { COARSE, FINE };
 
 typedef struct
@@ -84,6 +84,15 @@ extern Encoder wheel2;
 extern Encoder wheel3;
 extern Encoder wheel4;
 
+//button pins
+#define BUT1 48
+#define BUT2 49
+#define BUT3 50
+#define BUT4 51
+#define BUT5 52
+#define BUT6 53
+
+
 
 
 void issueEosSubscribes();
@@ -93,7 +102,7 @@ void issueEosSubscribes();
 void parseFloatUpdateUnified(OSCMessage &msg);
 void parseEos(OSCMessage& msg, int addressOffset);
 void parseOSCMessage(String& msg);
-void displayStatus();
+void displayStatus(uint8_t screen);
 void initEncoder(Encoder* encoder, uint8_t pinA, uint8_t pinB, uint8_t direction);
 int8_t updateEncoder(Encoder* encoder);
 void sendOscMessage(const String &address, float value);

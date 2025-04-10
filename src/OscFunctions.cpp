@@ -15,6 +15,9 @@ void issueEosSubscribes()
     const char* params[] = {
         "pan",
         "tilt",
+        "red",
+        "green",
+        "blue"
         
     };
 
@@ -207,7 +210,7 @@ void checkButtons()
 {
   // OSC configuration
   const int keyCount = 2;
-  const int keyPins[2] = {NEXT_BTN, LAST_BTN};
+  const int keyPins[2] = {BUT6, BUT5};
   const String keyNames[4] = {
     "NEXT", "LAST",
     "soft6", "soft4"
