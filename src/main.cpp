@@ -92,15 +92,21 @@ void displayStatus()
         if (mode == FOCUS) {
             L1.print("Pan: ");
             L2.print("Tilt: ");
+
+            L1.print(wheel1.pos, SIG_DIGITS);        
+            L2.print(wheel2.pos, SIG_DIGITS);
         }
         else if (mode == COLOR) {
             L1.print("Red: ");
             L2.print("Green: ");
             L3.print("Blue: ");
+
+            L1.print(wheel1.pos, SIG_DIGITS);        
+            L2.print(wheel2.pos, SIG_DIGITS);
+            L3.print(wheel3.pos, SIG_DIGITS);
         }
-        L1.print(wheel1.pos, SIG_DIGITS);        
-        L2.print(wheel2.pos, SIG_DIGITS);
-        L3.print(wheel3.pos, SIG_DIGITS);
+        
+       
     }
 
   updateDisplay = false;
@@ -187,10 +193,16 @@ void setup()
 void loop()
 {
 
-    if (!digitalRead(BUT1)) 
+    if (!digitalRead(BUT1)) {
         mode = FOCUS;
-    if (!digitalRead(BUT2))
+        displayStatus();
+    }
+    if (!digitalRead(BUT2)) {
         mode = COLOR;
+        displayStatus();
+    }
+    
+
 
   static String curMsg;
   int size;
@@ -205,7 +217,7 @@ void loop()
   motion3 *= SCALE;
 
   // check for button updates - to add
-  checkButtons();
+  //checkButtons();
 
   // now update our wheels
 
