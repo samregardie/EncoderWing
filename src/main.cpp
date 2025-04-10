@@ -12,6 +12,13 @@ LiquidCrystal_I2C L2(0x25,16,2);
 LiquidCrystal_I2C L3(0x27,16,2);
 LiquidCrystal_I2C L4(0x26,16,2);
 
+Button P1(BUT1);
+Button P2(BUT2);
+Button P3(BUT3);
+Button P4(BUT4);
+Button P5(BUT5);
+Button P6(BUT6);
+
 
 unsigned long lastMessageRxTime = 0;
 bool timeoutPingSent = false;
@@ -236,12 +243,13 @@ void setup()
   initEncoder(&wheel3, 18, 26, FORWARD);
   initEncoder(&wheel4, 19, 23, FORWARD);
 
-  pinMode(BUT1, INPUT_PULLUP);
-  pinMode(BUT2, INPUT_PULLUP);
-  pinMode(BUT3, INPUT_PULLUP);
-  pinMode(BUT4, INPUT_PULLUP);
-  pinMode(BUT5, INPUT_PULLUP);
-  pinMode(BUT6, INPUT_PULLUP);
+  P1.begin();
+  P2.begin();
+  P3.begin();
+  P4.begin();
+  P5.begin();
+  P6.begin();
+  
 
   L1.init();
   L1.backlight();
@@ -259,16 +267,16 @@ void setup()
 void loop()
 {
 
-    if (!digitalRead(BUT1)) {
+    if (P1.pressed()) {
         mode = FOCUS;
         displayStatus();
     }
-    if (!digitalRead(BUT2)) {
+    if (P2.pressed()) {
         if (mode == RGB) mode = CMY;
         else mode = RGB;
         displayStatus();
     }
-    if (!digitalRead(BUT3)) {
+    if (P3.pressed()) {
         mode = FORM;
         displayStatus();
     }

@@ -17,6 +17,7 @@ extern SLIPEncodedSerial SLIPSerial;
 //#include <LiquidCrystal.h>
 #include <LiquidCrystal_I2C.h>
 #include <string.h>
+#include <Button.h>
 
 /*******************************************************************************
    Macros and Constants
