@@ -17,7 +17,13 @@ void issueEosSubscribes()
         "tilt",
         "red",
         "green",
-        "blue"
+        "blue",
+        "edge",
+        "zoom",
+        "iris",
+        "cyan",
+        "magenta",
+        "yellow"
         
     };
 

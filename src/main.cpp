@@ -13,17 +13,12 @@ LiquidCrystal_I2C L3(0x27,16,2);
 LiquidCrystal_I2C L4(0x26,16,2);
 
 
-//ConsoleType connectedToConsole = ConsoleNone;
 unsigned long lastMessageRxTime = 0;
 bool timeoutPingSent = false;
 bool connected = false;
 bool updateDisplay = false;
 
-typedef enum {
-    FOCUS,
-    COLOR,
-    BEAM
-} paramMode;
+typedef enum { RGB, CMY, FOCUS, FORM} paramMode;
 
 Encoder wheel1;
 Encoder wheel2;
@@ -31,6 +26,8 @@ Encoder wheel3;
 Encoder wheel4;
 
 paramMode mode = FOCUS;
+
+
 
 void updateWheel(Encoder* wheel, OSCMessage& msg) {
     wheel->pos = msg.getOSCData(0)->getFloat();
@@ -41,30 +38,50 @@ void parseFloatUpdateUnified(OSCMessage &msg) {
     const char* addr = msg.getAddress();  // retrieve the full OSC address string
 
     // Check if the address contains "pan" or "tilt" (or other identifiers for additional wheels)
-    if (mode == FOCUS) {
-        if (strstr(addr, "/pan") != NULL) {
-            updateWheel(&wheel1, msg);
-        }
-        else if (strstr(addr, "/tilt") != NULL) {
-            updateWheel(&wheel2, msg);
-        }
+    switch(mode) {
+        case FOCUS:
+            if (strstr(addr, "/pan") != NULL) {
+                updateWheel(&wheel1, msg);
+            }
+            else if (strstr(addr, "/tilt") != NULL) {
+                updateWheel(&wheel2, msg);
+            }
+            break;
+        case RGB:
+            if (strstr(addr, "/red") != NULL) {
+                updateWheel(&wheel1, msg);
+            }
+            else if (strstr(addr, "/green") != NULL) {
+                updateWheel(&wheel2, msg);
+            }
+            else if (strstr(addr, "/blue") != NULL) {
+                updateWheel(&wheel3, msg);
+            }
+            break;
+        case CMY:
+            if (strstr(addr, "/cyan") != NULL) {
+                updateWheel(&wheel1, msg);
+            }
+            else if (strstr(addr, "/magenta") != NULL) {
+                updateWheel(&wheel2, msg);
+            }
+            else if (strstr(addr, "/yellow") != NULL) {
+                updateWheel(&wheel3, msg);
+            }
+            break;
+        case FORM:
+            if (strstr(addr, "/zoom") != NULL) {
+                updateWheel(&wheel1, msg);
+            }
+            else if (strstr(addr, "/edge") != NULL) {
+                updateWheel(&wheel2, msg);
+            }
+            else if (strstr(addr, "/iris") != NULL) {
+                updateWheel(&wheel3, msg);
+            }
+            break;
     }
-    else if (mode == COLOR) {
-        if (strstr(addr, "/red") != NULL) {
-            updateWheel(&wheel1, msg);
-        }
-        else if (strstr(addr, "/green") != NULL) {
-            updateWheel(&wheel2, msg);
-        }
-        else if (strstr(addr, "/blue") != NULL) {
-            updateWheel(&wheel3, msg);
-        }
-    }
-    
 }
-
-
-
 
 
 
@@ -89,26 +106,44 @@ void displayStatus()
         L2.setCursor(0, 0);
         L3.setCursor(0, 0);
 
-        if (mode == FOCUS) {
-            L1.print("Pan: ");
-            L2.print("Tilt: ");
+        switch (mode) {
+            case FOCUS:
+                L1.print("Pan: ");
+                L2.print("Tilt: ");
 
-            L1.print(wheel1.pos, SIG_DIGITS);        
-            L2.print(wheel2.pos, SIG_DIGITS);
-        }
-        else if (mode == COLOR) {
-            L1.print("Red: ");
-            L2.print("Green: ");
-            L3.print("Blue: ");
+                L1.print(wheel1.pos, SIG_DIGITS);        
+                L2.print(wheel2.pos, SIG_DIGITS);
+                break;
+            case RGB:
+                L1.print("Red: ");
+                L2.print("Green: ");
+                L3.print("Blue: ");
 
-            L1.print(wheel1.pos, SIG_DIGITS);        
-            L2.print(wheel2.pos, SIG_DIGITS);
-            L3.print(wheel3.pos, SIG_DIGITS);
-        }
-        
+                L1.print(wheel1.pos, SIG_DIGITS);        
+                L2.print(wheel2.pos, SIG_DIGITS);
+                L3.print(wheel3.pos, SIG_DIGITS);
+                break;
+            case CMY:
+                L1.print("Cyan: ");
+                L2.print("Magenta: ");
+                L3.print("Yellow: ");
+
+                L1.print(wheel1.pos, SIG_DIGITS);        
+                L2.print(wheel2.pos, SIG_DIGITS);
+                L3.print(wheel3.pos, SIG_DIGITS);
+                break;
+            case FORM:
+                L1.print("Zoom: ");
+                L2.print("Edge: ");
+                L3.print("Iris: ");
+
+                L1.print(wheel1.pos, SIG_DIGITS);        
+                L2.print(wheel2.pos, SIG_DIGITS);
+                L3.print(wheel3.pos, SIG_DIGITS);
+                break;
        
+        }
     }
-
   updateDisplay = false;
 }
 
@@ -124,19 +159,46 @@ void sendWheelMove(WHEEL_TYPE type, float ticks)
     //else
         wheelMsg.concat("/coarse");
 
-    if (type == PAN)
-        wheelMsg.concat("/pan");
-    else if (type == TILT)
-        wheelMsg.concat("/tilt");
-    else if (type == RED)
-        wheelMsg.concat("/red");
-    else if (type == GREEN)
-        wheelMsg.concat("/green");
-    else if (type == BLUE)
-        wheelMsg.concat("/blue");
-    else
-        // something has gone very wrong
-        return;
+    String msg;
+    switch (type) {
+        case PAN:
+            msg = "/pan";
+            break;
+        case TILT:
+            msg = "/tilt";
+            break;
+        case RED:
+            msg = "/red";
+            break;
+        case GREEN:
+            msg = "/green";
+            break;
+        case BLUE:
+            msg = "/blue";
+            break;
+        case CYAN:
+            msg = "/cyan";
+            break;
+        case MAGENTA:
+            msg = "/magenta";
+            break;
+        case YELLOW:
+            msg = "/yellow";
+            break;
+        case ZOOM:
+            msg = "/zoom";
+            break;
+        case EDGE:
+            msg = "/edge";
+            break;
+        case IRIS:
+            msg = "/iris";
+            break;
+        default:
+            return;
+    }
+    wheelMsg.concat(msg.c_str());
+    
 
     sendOscMessage(wheelMsg, ticks);
     }
@@ -145,6 +207,9 @@ void sendWheelMove(WHEEL_TYPE type, float ticks)
 
 void setup()
 {
+    
+
+
   SLIPSerial.begin(115200);
   // This is a hack around an Arduino bug. It was taken from the OSC library
   //examples
@@ -154,6 +219,7 @@ void setup()
   while (!Serial);
 #endif
 
+    
   // This is necessary for reconnecting a device because it needs some time
   // for the serial port to open. The handshake message may have been sent
   // from the console before #lighthack was ready
@@ -170,6 +236,13 @@ void setup()
   initEncoder(&wheel3, 18, 26, FORWARD);
   initEncoder(&wheel4, 19, 23, FORWARD);
 
+  pinMode(BUT1, INPUT_PULLUP);
+  pinMode(BUT2, INPUT_PULLUP);
+  pinMode(BUT3, INPUT_PULLUP);
+  pinMode(BUT4, INPUT_PULLUP);
+  pinMode(BUT5, INPUT_PULLUP);
+  pinMode(BUT6, INPUT_PULLUP);
+
   L1.init();
   L1.backlight();
   L2.init();
@@ -178,13 +251,6 @@ void setup()
   L3.backlight();
   L4.init();
   L4.backlight();
-
-  pinMode(BUT1, INPUT_PULLUP);
-  pinMode(BUT2, INPUT_PULLUP);
-  pinMode(BUT3, INPUT_PULLUP);
-  pinMode(BUT4, INPUT_PULLUP);
-  pinMode(BUT5, INPUT_PULLUP);
-  pinMode(BUT6, INPUT_PULLUP);
 
   displayStatus();
 }
@@ -198,7 +264,12 @@ void loop()
         displayStatus();
     }
     if (!digitalRead(BUT2)) {
-        mode = COLOR;
+        if (mode == RGB) mode = CMY;
+        else mode = RGB;
+        displayStatus();
+    }
+    if (!digitalRead(BUT3)) {
+        mode = FORM;
         displayStatus();
     }
     
@@ -221,22 +292,38 @@ void loop()
 
   // now update our wheels
 
-    if (mode == FOCUS) {
-        if (motion1 != 0)
-            sendWheelMove(PAN, motion1);
-
-        if (motion2 != 0)
-            sendWheelMove(TILT, motion2);
+    switch (mode) {
+        case FOCUS:
+            if (motion1 != 0)
+                sendWheelMove(PAN, motion1);
+            if (motion2 != 0)
+                sendWheelMove(TILT, motion2);
+            break;
+        case RGB:
+            if (motion1 != 0)
+                sendWheelMove(RED, motion1);
+            if (motion2 != 0)
+                sendWheelMove(GREEN, motion2);
+            if (motion3 != 0)
+                sendWheelMove(BLUE, motion3);
+            break;
+        case CMY:
+            if (motion1 != 0)
+                sendWheelMove(CYAN, motion1);
+            if (motion2 != 0)
+                sendWheelMove(MAGENTA, motion2);
+            if (motion3 != 0)
+                sendWheelMove(YELLOW, motion3);
+            break;
+        case FORM:
+            if (motion1 != 0)
+                sendWheelMove(ZOOM, motion1);
+            if (motion2 != 0)
+                sendWheelMove(EDGE, motion2);
+            if (motion3 != 0)
+                sendWheelMove(IRIS, motion3);
+            break;
     }
-    else if (mode == COLOR) {
-        if (motion1 != 0)
-            sendWheelMove(RED, motion1);
-        if (motion2 != 0)
-            sendWheelMove(GREEN, motion2);
-        if (motion3 != 0)
-            sendWheelMove(BLUE, motion3);
-    }
-
 
   // Then we check to see if any OSC commands have come from Eos
   // and update the display accordingly.
