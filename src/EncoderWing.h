@@ -45,8 +45,7 @@ extern SLIPEncodedSerial SLIPSerial;
 // This controls the number of wheel "ticks" the device sends to the console
 // for each tick of the encoder. 1 is the default and the most fine setting.
 // Must be an integer.
-#define PAN_SCALE           5
-#define TILT_SCALE          5
+#define SCALE               5
 
 #define SIG_DIGITS          3   // Number of significant digits displayed
 
@@ -67,7 +66,7 @@ const String HANDSHAKE_REPLY = "OK";
 #define PING_AFTER_IDLE_INTERVAL    2500
 #define TIMEOUT_AFTER_IDLE_INTERVAL 5000
 
-enum WHEEL_TYPE { TILT, PAN, INTENSITY };
+enum WHEEL_TYPE { PAN, TILT };
 enum WHEEL_MODE { COARSE, FINE };
 
 typedef struct

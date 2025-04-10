@@ -149,22 +149,24 @@ void loop()
   static String curMsg;
   int size;
   // get the updated state of each encoder
-  int32_t panMotion = updateEncoder(&wheel1);
-  int32_t tiltMotion = updateEncoder(&wheel2);
+  int32_t motion1 = updateEncoder(&wheel1);
+  int32_t motion2 = updateEncoder(&wheel2);
 
   // Scale the result by a scaling factor
-  panMotion *= PAN_SCALE;
-  tiltMotion *= TILT_SCALE;
+  motion1 *= SCALE;
+  motion2 *= SCALE;
 
   // check for button updates - to add
   checkButtons();
 
   // now update our wheels
-  if (tiltMotion != 0)
-    sendWheelMove(TILT, tiltMotion);
+  if (motion1 != 0)
+    sendWheelMove(PAN, motion1);
 
-  if (panMotion != 0)
-    sendWheelMove(PAN, panMotion);
+  if (motion2 != 0)
+    sendWheelMove(TILT, motion2);
+
+
 
   // Then we check to see if any OSC commands have come from Eos
   // and update the display accordingly.
@@ -189,4 +191,3 @@ void loop()
   if (updateDisplay)
     displayStatus();
 }
-
