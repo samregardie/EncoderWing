@@ -1,5 +1,6 @@
 #include "EncoderWing.h"
 
+void EosSubscribe(const char *param);
 
 void issueEosSubscribes()
 {
@@ -11,18 +12,29 @@ void issueEosSubscribes()
   filter.send(SLIPSerial);
   SLIPSerial.endPacket();
 
-  // subscribe to Eos pan & tilt updates
-  OSCMessage subPan("/eos/subscribe/param/pan");
-  subPan.add(SUBSCRIBE);
-  SLIPSerial.beginPacket();
-  subPan.send(SLIPSerial);
-  SLIPSerial.endPacket();
+    const char* params[] = {
+        "pan",
+        "tilt",
+        
+    };
 
-  OSCMessage subTilt("/eos/subscribe/param/tilt");
-  subTilt.add(SUBSCRIBE);
-  SLIPSerial.beginPacket();
-  subTilt.send(SLIPSerial);
-  SLIPSerial.endPacket();
+    for (size_t i = 0; i < sizeof(params) / sizeof(params[0]); i++) {
+        EosSubscribe(params[i]);
+    }
+}
+
+void EosSubscribe(const char *param) {
+    String subAddress = "/eos/subscribe/param/";
+    subAddress += param;
+    
+    // Create an OSC message with the subscription address.
+    OSCMessage subMsg(subAddress.c_str());
+    subMsg.add(SUBSCRIBE);  // Add the subscribe command as parameter
+
+    // Send the OSC message over SLIPSerial.
+    SLIPSerial.beginPacket();
+    subMsg.send(SLIPSerial);
+    SLIPSerial.endPacket();
 }
 
 void parseEos(OSCMessage& msg, int addressOffset)

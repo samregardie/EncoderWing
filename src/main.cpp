@@ -58,9 +58,11 @@ void displayStatus()
 
     if (!connected) {
         L1.setCursor(0, 0);
-        L1.print(BOX_NAME_STRING " v" VERSION_STRING);
-        L1.setCursor(0, 1);
-        L1.print("Waiting...");
+        L1.print("SamBox v0.2");
+        L2.setCursor(0, 0);
+        L2.print("Waiting to");
+        L2.setCursor(0, 1);
+        L2.print("connect....");
     }
     else {
         // put the cursor at the begining of the first line
