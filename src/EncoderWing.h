@@ -90,6 +90,12 @@ typedef struct
   uint8_t direction;
 }Encoder;
 
+typedef struct {
+  char *name;
+  int category;
+  float value;
+} param_t;
+
 extern Encoder wheel1;
 extern Encoder wheel2;
 extern Encoder wheel3;
@@ -110,7 +116,8 @@ void issueEosSubscribes();
 //void parseFloatPanUpdate(OSCMessage& msg, int addressOffset);
 //void parseFloatTiltUpdate(OSCMessage& msg, int addressOffset);
 //void parseFloatUpdate(OSCMessage& msg, int wheelNum);
-void parseFloatUpdateUnified(OSCMessage &msg);
+void parseFocusUpdate(OSCMessage &msg);
+void parseActiveWheels(OSCMessage &msg);
 void parseEos(OSCMessage& msg, int addressOffset);
 void parseOSCMessage(String& msg);
 void displayStatus(uint8_t screen);
@@ -121,6 +128,7 @@ void sendWheelMove(WHEEL_TYPE type, float ticks);
 void sendKeyPress(bool down, const String &key);
 void checkButtons();
 void timeOutCheck();
+void freeParamList();
 
 extern bool connected;
 extern bool updateDisplay;

@@ -35,17 +35,36 @@ Encoder wheel4;
 paramMode mode = FOCUS;
 WHEEL_MODE wheelMode = COARSE;
 
+param_t **paramList;
+size_t pLength = 0;
 
+
+void parseActiveWheels(OSCMessage &msg) {
+    param_t *p = new param_t;
+    char *buf;
+    msg.getString(0, buf);
+    strcpy(p->name, buf);
+    p->category = msg.getInt(1);
+    p->value = msg.getFloat(2);
+    paramList[pLength++] = p;
+    //do I need to free this
+}
+
+void freeParamList() {
+    // for (size_t i = 0; i < pLength; i++){
+    //     free(paramList[i]);
+    // }
+}
 
 void updateWheel(Encoder* wheel, OSCMessage& msg) {
     wheel->pos = msg.getOSCData(0)->getFloat();
     updateDisplay = true;
 }
 
-void parseFloatUpdateUnified(OSCMessage &msg) {
+void parseFocusUpdate(OSCMessage &msg) {
     const char* addr = msg.getAddress();  // retrieve the full OSC address string
 
-    // Check if the address contains "pan" or "tilt" (or other identifiers for additional wheels)
+    
     switch(mode) {
         case FOCUS:
             if (strstr(addr, "/pan") != NULL) {

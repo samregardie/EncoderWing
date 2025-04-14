@@ -8,24 +8,24 @@ void issueEosSubscribes()
   OSCMessage filter("/eos/filter/add");
   filter.add("/eos/out/param/*");
   filter.add("/eos/out/ping");
+  filter.add("/eos/out/active/wheel");
   SLIPSerial.beginPacket();
   filter.send(SLIPSerial);
   SLIPSerial.endPacket();
 
-    const char* params[] = {
-        "pan",
-        "tilt",
-        "red",
-        "green",
-        "blue",
-        "edge",
-        "zoom",
-        "iris",
-        "cyan",
-        "magenta",
-        "yellow"
-        
-    };
+  const char* params[] = {
+      "pan",
+      "tilt",
+      "red",
+      "green",
+      "blue",
+      "edge",
+      "zoom",
+      "iris",
+      "cyan",
+      "magenta",
+      "yellow"
+  };
 
     for (size_t i = 0; i < sizeof(params) / sizeof(params[0]); i++) {
         EosSubscribe(params[i]);
@@ -56,10 +56,12 @@ void parseEos(OSCMessage& msg, int addressOffset)
     updateDisplay = true;
   }
 
-  parseFloatUpdateUnified(msg);
+  const char* msg_string = msg.getAddress();
+  if (strstr(msg_string, "/active/wheel") != NULL) {
+    parseActiveWheels(msg);
+  }
+  parseFocusUpdate(msg);
 
-//   if (!msg.route("/out/param/pan", parseFloatUpdate, 1))
-//     msg.route("/out/param/tilt", parseFloatUpdate, 2);
 }
 
 void parseOSCMessage(String& msg)
