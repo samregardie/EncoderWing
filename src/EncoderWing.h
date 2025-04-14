@@ -17,11 +17,17 @@ extern SLIPEncodedSerial SLIPSerial;
 //#include <LiquidCrystal.h>
 #include <LiquidCrystal_I2C.h>
 #include <string.h>
+
+
 #include <Button.h>
 
 /*******************************************************************************
    Macros and Constants
  ******************************************************************************/
+
+#define VERSION_STRING      "0.4"
+
+
 #define LCD_CHARS           16
 #define LCD_LINES           2   // Currently assume at least 2 lines
 
@@ -48,6 +54,8 @@ extern SLIPEncodedSerial SLIPSerial;
 // Must be an integer.
 #define SCALE               5
 
+#define FINE_SCALE          10
+
 #define SIG_DIGITS          3   // Number of significant digits displayed
 
 #define OSC_BUF_MAX_SIZE    512
@@ -55,10 +63,12 @@ extern SLIPEncodedSerial SLIPSerial;
 const String HANDSHAKE_QUERY = "ETCOSC?";
 const String HANDSHAKE_REPLY = "OK";
 
-//See displayScreen() below - limited to 10 chars (after 6 prefix chars)
-#define VERSION_STRING      "2.0.0.1"
 
-#define BOX_NAME_STRING     "box1"
+
+//See displayScreen() below - limited to 10 chars (after 6 prefix chars)
+
+
+
 
 // Change these values to alter how long we wait before sending an OSC ping
 // to see if Eos is still there, and then finally how long before we

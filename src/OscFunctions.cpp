@@ -265,7 +265,7 @@ void timeOutCheck() {
     if (!timeoutPingSent && diff > PING_AFTER_IDLE_INTERVAL)
     {
       OSCMessage ping("/eos/ping");
-      ping.add(BOX_NAME_STRING "_hello"); // This way we know who is sending the ping
+      ping.add("SamBox_hello"); // This way we know who is sending the ping
       SLIPSerial.beginPacket();
       ping.send(SLIPSerial);
       SLIPSerial.endPacket();

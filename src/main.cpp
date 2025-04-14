@@ -33,6 +33,7 @@ Encoder wheel3;
 Encoder wheel4;
 
 paramMode mode = FOCUS;
+WHEEL_MODE wheelMode = COARSE;
 
 
 
@@ -101,7 +102,7 @@ void displayStatus()
 
     if (!connected) {
         L1.setCursor(0, 0);
-        L1.print("SamBox v0.2");
+        L1.print("SamBox v" VERSION_STRING);
         L2.setCursor(0, 0);
         L2.print("Waiting to");
         L2.setCursor(0, 1);
@@ -161,11 +162,14 @@ void sendWheelMove(WHEEL_TYPE type, float ticks)
     if (connected) {
         String wheelMsg("/eos/wheel");
 
-    // if (digitalRead(SHIFT_BTN) == LOW)
-    //     wheelMsg.concat("/fine");
-    //else
+    if (P6.read() == Button::PRESSED) {
+        wheelMode = FINE;
+        wheelMsg.concat("/fine");
+    }
+    else {
+        wheelMode = COARSE;
         wheelMsg.concat("/coarse");
-
+    }
     String msg;
     switch (type) {
         case PAN:
@@ -294,6 +298,12 @@ void loop()
   motion1 *= SCALE;
   motion2 *= SCALE;
   motion3 *= SCALE;
+
+  if (wheelMode == FINE) {
+    motion1 *= FINE_SCALE;
+    motion2 *= FINE_SCALE;
+    motion3 *= FINE_SCALE;
+  }
 
   // check for button updates - to add
   //checkButtons();
