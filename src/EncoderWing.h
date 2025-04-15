@@ -29,11 +29,7 @@ extern SLIPEncodedSerial SLIPSerial;
 
 
 #define LCD_CHARS           16
-#define LCD_LINES           2   // Currently assume at least 2 lines
-
-// #define NEXT_BTN            6
-// #define LAST_BTN            7
-// #define SHIFT_BTN           8
+#define LCD_LINES           2   
 
 #define SUBSCRIBE           ((int32_t)1)
 #define UNSUBSCRIBE         ((int32_t)0)
@@ -60,6 +56,8 @@ extern SLIPEncodedSerial SLIPSerial;
 
 #define OSC_BUF_MAX_SIZE    512
 
+#define MAX_PARAMS 60
+
 const String HANDSHAKE_QUERY = "ETCOSC?";
 const String HANDSHAKE_REPLY = "OK";
 
@@ -74,8 +72,8 @@ const String HANDSHAKE_REPLY = "OK";
 // to see if Eos is still there, and then finally how long before we
 // disconnect and show the splash screen
 // Values are in milliseconds
-#define PING_AFTER_IDLE_INTERVAL    2500
-#define TIMEOUT_AFTER_IDLE_INTERVAL 5000
+#define PING_AFTER_IDLE_INTERVAL    7000 //originally 2500
+#define TIMEOUT_AFTER_IDLE_INTERVAL 10000  //originally 5000
 
 enum WHEEL_TYPE { PAN, TILT, RED, GREEN, BLUE, CYAN, MAGENTA, YELLOW, ZOOM, EDGE, IRIS };
 enum WHEEL_MODE { COARSE, FINE };
@@ -88,13 +86,14 @@ typedef struct
   int pinBPrevious;
   float pos;
   uint8_t direction;
-}Encoder;
+} Encoder;
 
 typedef struct {
-  char *name;
+  char name[16];
   int category;
   float value;
 } param_t;
+
 
 extern Encoder wheel1;
 extern Encoder wheel2;
@@ -109,18 +108,19 @@ extern Encoder wheel4;
 #define BUT5 52
 #define BUT6 53
 
-
+extern param_t **paramList;
+extern size_t pLength;
 
 
 void issueEosSubscribes();
 //void parseFloatPanUpdate(OSCMessage& msg, int addressOffset);
 //void parseFloatTiltUpdate(OSCMessage& msg, int addressOffset);
 //void parseFloatUpdate(OSCMessage& msg, int wheelNum);
-void parseFocusUpdate(OSCMessage &msg);
-void parseActiveWheels(OSCMessage &msg);
+void parseEncoderUpdate(OSCMessage &msg);
+void parseActiveWheel(OSCMessage &msg);
 void parseEos(OSCMessage& msg, int addressOffset);
 void parseOSCMessage(String& msg);
-void displayStatus(uint8_t screen);
+void displayStatus();
 void initEncoder(Encoder* encoder, uint8_t pinA, uint8_t pinB, uint8_t direction);
 int8_t updateEncoder(Encoder* encoder);
 void sendOscMessage(const String &address, float value);

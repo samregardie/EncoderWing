@@ -35,25 +35,47 @@ Encoder wheel4;
 paramMode mode = FOCUS;
 WHEEL_MODE wheelMode = COARSE;
 
-param_t **paramList;
+param_t **paramList = nullptr;
 size_t pLength = 0;
 
+void channelChanged(){
+    
+}
 
-void parseActiveWheels(OSCMessage &msg) {
+bool inParamList(char* param) {
+    for (size_t i = 0; i < pLength; i++) {
+        if (strcmp(param, paramList[i]->name) == 0) return true;
+    }
+    return false;
+    
+}
+
+
+
+void parseActiveWheel(OSCMessage &msg) {
     param_t *p = new param_t;
-    char *buf;
+    char buf[16];
     msg.getString(0, buf);
-    strcpy(p->name, buf);
+    char *token = strtok(buf, " ");
+    token[0] = tolower(token[0]);
+    
+    strncpy(p->name, token, 16);
+    if (inParamList(p->name)) {
+        delete(p);
+        return;
+    }
     p->category = msg.getInt(1);
     p->value = msg.getFloat(2);
     paramList[pLength++] = p;
-    //do I need to free this
+    displayStatus();
 }
 
 void freeParamList() {
-    // for (size_t i = 0; i < pLength; i++){
-    //     free(paramList[i]);
-    // }
+    for (size_t i = 0; i < pLength; i++) {
+        delete paramList[i];            
+    }
+    delete[] paramList;
+    pLength = 0;
 }
 
 void updateWheel(Encoder* wheel, OSCMessage& msg) {
@@ -61,7 +83,7 @@ void updateWheel(Encoder* wheel, OSCMessage& msg) {
     updateDisplay = true;
 }
 
-void parseFocusUpdate(OSCMessage &msg) {
+void parseEncoderUpdate(OSCMessage &msg) {
     const char* addr = msg.getAddress();  // retrieve the full OSC address string
 
     
@@ -258,6 +280,9 @@ void setup()
   SLIPSerial.write((const uint8_t*)HANDSHAKE_REPLY.c_str(), (size_t)HANDSHAKE_REPLY.length());
   SLIPSerial.endPacket();
 
+  paramList = new param_t*[MAX_PARAMS];
+  pLength = 0;
+
   // If it's an Eos, request updates on some things
   issueEosSubscribes();
 
@@ -284,6 +309,8 @@ void setup()
   L4.backlight();
 
   displayStatus();
+
+  
 }
 
 

@@ -8,28 +8,31 @@ void issueEosSubscribes()
   OSCMessage filter("/eos/filter/add");
   filter.add("/eos/out/param/*");
   filter.add("/eos/out/ping");
-  filter.add("/eos/out/active/wheel");
+  filter.add("/eos/out/active/wheel/*");
   SLIPSerial.beginPacket();
   filter.send(SLIPSerial);
   SLIPSerial.endPacket();
 
-  const char* params[] = {
-      "pan",
-      "tilt",
-      "red",
-      "green",
-      "blue",
-      "edge",
-      "zoom",
-      "iris",
-      "cyan",
-      "magenta",
-      "yellow"
-  };
+  // const char* params[] = {
+  //     "pan",
+  //     "tilt",
+  //     "red",
+  //     "green",
+  //     "blue",
+  //     "edge",
+  //     "zoom",
+  //     "iris",
+  //     "cyan",
+  //     "magenta",
+  //     "yellow"
+  // };
 
-    for (size_t i = 0; i < sizeof(params) / sizeof(params[0]); i++) {
-        EosSubscribe(params[i]);
-    }
+  EosSubscribe("pan");
+  EosSubscribe("tilt");
+
+    // for (size_t i = 0; i < pLength; i++) {
+    //     EosSubscribe(paramList[i]->name);
+    // }
 }
 
 void EosSubscribe(const char *param) {
@@ -57,10 +60,10 @@ void parseEos(OSCMessage& msg, int addressOffset)
   }
 
   const char* msg_string = msg.getAddress();
-  if (strstr(msg_string, "/active/wheel") != NULL) {
-    parseActiveWheels(msg);
+  if (strstr(msg_string, "/eos/out/active/wheel/") != NULL) {
+    parseActiveWheel(msg);
   }
-  parseFocusUpdate(msg);
+  else parseEncoderUpdate(msg);
 
 }
 
@@ -85,7 +88,6 @@ void parseOSCMessage(String& msg)
     // prepare the message for routing by filling an OSCMessage object with our message string
     OSCMessage oscmsg;
     oscmsg.fill((uint8_t*)msg.c_str(), (int)msg.length());
-    // route pan/tilt messages to the relevant update function
 
     // Try the various OSC routes
     if (oscmsg.route("/eos", parseEos))
@@ -166,14 +168,14 @@ int8_t updateEncoder(Encoder* encoder)
 
  ******************************************************************************/
 
- void sendOscMessage(const String &address, float value)
- {
-   OSCMessage msg(address.c_str());
-   msg.add(value);
-   SLIPSerial.beginPacket();
-   msg.send(SLIPSerial);
-   SLIPSerial.endPacket();
- }
+void sendOscMessage(const String &address, float value)
+{
+  OSCMessage msg(address.c_str());
+  msg.add(value);
+  SLIPSerial.beginPacket();
+  msg.send(SLIPSerial);
+  SLIPSerial.endPacket();
+}
 
  /*******************************************************************************
    Sends a message to the console informing them of a key press.
@@ -185,22 +187,22 @@ int8_t updateEncoder(Encoder* encoder)
    Return Value: void
 
  ******************************************************************************/
- void sendKeyPress(bool down, const String &key)
- {
-   String keyAddress;
-   if (connected) keyAddress = "/eos/key/" + key;
- 
-   OSCMessage keyMsg(keyAddress.c_str());
- 
-   if (down)
-     keyMsg.add(EDGE_DOWN);
-   else
-     keyMsg.add(EDGE_UP);
- 
-   SLIPSerial.beginPacket();
-   keyMsg.send(SLIPSerial);
-   SLIPSerial.endPacket();
- }
+void sendKeyPress(bool down, const String &key)
+{
+  String keyAddress;
+  if (connected) keyAddress = "/eos/key/" + key;
+
+  OSCMessage keyMsg(keyAddress.c_str());
+
+  if (down)
+    keyMsg.add(EDGE_DOWN);
+  else
+    keyMsg.add(EDGE_UP);
+
+  SLIPSerial.beginPacket();
+  keyMsg.send(SLIPSerial);
+  SLIPSerial.endPacket();
+}
 
  /*******************************************************************************
    Checks the status of all the relevant buttons (i.e. Next & Last)
