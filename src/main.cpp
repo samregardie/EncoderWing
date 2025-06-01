@@ -6,6 +6,8 @@ SLIPEncodedUSBSerial SLIPSerial(thisBoardsSerialUSB);
 SLIPEncodedSerial SLIPSerial(Serial);
 #endif
 
+// CURRENTLY WORKING
+
 // initialize the library with the numbers of the interface pins
 LiquidCrystal_I2C L1(0x23,16,2);
 LiquidCrystal_I2C L2(0x25,16,2);
